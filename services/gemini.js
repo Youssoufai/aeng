@@ -4,23 +4,33 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY
 });
   
-const generateReply = async( message, interactionId )=>{
+const generateReply = async (messages, knowledge = []) => {
+    const context = knowledge
+        .map(item => item.content)
+        .join("\n\n");
 
+    const systemInstruction = `
+        You are Aeng, an AI assistant for a business.
+
+        Answer the visitor using the business information below.
+
+        BUSINESS INFORMATION:
+        ${context}
+
+        Rules:
+        - Do not invent business information.
+        - If the information is unavailable, say so.
+        - Be helpful and conversational.
+    `;
 
     const response = await ai.interactions.create({
         model: "gemini-3.8-flash",
-        input: message,
-        ...(interactionId && {
-            previous_interaction_id: interactionId
-        })
+        input: messages,
+        system_instruction: systemInstruction
     });
-  
-    return {
-        reply: response.output_text,
-        interactionId: response.id
-    };
 
-}
+    return response;
+};
 
 
 export default generateReply;
